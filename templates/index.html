@@ -1,0 +1,154 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Medical Chatbot</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+    <div class="chat-container">
+
+        <!-- Header -->
+        <header class="chat-header">
+            <h1>Medical Chatbot</h1>
+            <p>Your AI-powered medical information assistant</p>
+        </header>
+
+        <!-- Chat messages -->
+        <main id="chat-box" class="chat-box">
+
+            <div class="message bot-message">
+                Hello! I'm your medical information assistant.
+                Ask me a general health-related question.
+                <br><br>
+                Please remember that I cannot diagnose conditions
+                or replace a qualified healthcare professional.
+            </div>
+
+        </main>
+
+        <!-- Input area -->
+        <form id="chat-form" class="chat-input-area">
+
+            <input
+                type="text"
+                id="user-input"
+                placeholder="Ask your medical question..."
+                autocomplete="off"
+                required
+            >
+
+            <button type="submit" id="send-button">
+                Send
+            </button>
+
+        </form>
+
+        <footer>
+            For educational purposes only. Not a substitute for
+            professional medical advice.
+        </footer>
+
+    </div>
+
+    <!-- JavaScript for sending and receiving messages -->
+    <script>
+
+        const chatForm = document.getElementById("chat-form");
+        const userInput = document.getElementById("user-input");
+        const chatBox = document.getElementById("chat-box");
+        const sendButton = document.getElementById("send-button");
+
+        // Display a message in the chat window
+        function addMessage(message, sender) {
+
+            const messageDiv = document.createElement("div");
+
+            messageDiv.classList.add("message");
+            messageDiv.classList.add(sender + "-message");
+
+            // Use textContent to safely display model output
+            messageDiv.textContent = message;
+
+            chatBox.appendChild(messageDiv);
+
+            // Automatically scroll to the latest message
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        // Handle form submission
+        chatForm.addEventListener("submit", async function(event) {
+
+            event.preventDefault();
+
+            const question = userInput.value.trim();
+
+            if (!question) {
+                return;
+            }
+
+            // Display user's question
+            addMessage(question, "user");
+
+            // Clear input box
+            userInput.value = "";
+
+            // Disable button while waiting
+            sendButton.disabled = true;
+            sendButton.textContent = "Thinking...";
+
+            try {
+
+                // Send question to Flask backend
+                const response = await fetch("/chat", {
+
+                    method: "POST",
+
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+
+                    body: JSON.stringify({
+                        question: question
+                    })
+
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.error || "Request failed.");
+                }
+
+                // Display chatbot response
+                addMessage(data.answer, "bot");
+
+            } catch (error) {
+
+                addMessage(
+                    "Sorry, something went wrong: " + error.message,
+                    "bot"
+                );
+
+            } finally {
+
+                sendButton.disabled = false;
+                sendButton.textContent = "Send";
+                userInput.focus();
+
+            }
+
+        });
+
+    </script>
+
+</body>
+</html>
